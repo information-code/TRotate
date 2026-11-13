@@ -6,7 +6,14 @@ import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { useMobileNav } from '@/components/layout/MobileNav'
 
-interface NavGroup { title: string; items: { href: string; label: string }[] }
+interface NavGroup { title: string; items: { href: string; label: string; external?: boolean }[] }
+
+const OTHER_FUNCTIONS: NavGroup = {
+  title: '其他功能',
+  items: [
+    { href: 'https://script.google.com/macros/s/AKfycbylp_M0sJY-YFZazqELDoEYCh0wdD-lkQIbwlzSsZk0xGdGYcYczb2See-8v3NIsHgt/exec?page=teacher', label: '中途離校', external: true },
+  ],
+}
 
 const FORMAL_GROUPS: NavGroup[] = [
   {
@@ -99,12 +106,15 @@ export function TeacherSidebar({
   siteTitle?: string
 }) {
   const pathname = usePathname()
-  const navGroups =
-    employmentType === 'hourly' ? HOURLY_GROUPS
-    : employmentType === 'foreign' ? FOREIGN_GROUPS
-    : employmentType === 'special_ed' ? SPECIAL_ED_GROUPS
-    : employmentType === 'substitute' ? SUBSTITUTE_GROUPS
-    : FORMAL_GROUPS
+  const navGroups = [
+    ...(employmentType === 'hourly' ? HOURLY_GROUPS
+      : employmentType === 'foreign' ? FOREIGN_GROUPS
+      : employmentType === 'special_ed' ? SPECIAL_ED_GROUPS
+      : employmentType === 'substitute' ? SUBSTITUTE_GROUPS
+      : FORMAL_GROUPS
+    ),
+    OTHER_FUNCTIONS,
+  ]
   const { open, setOpen } = useMobileNav()
 
   // 點擊後到新頁 commit 前有一段空窗（server component 要跑查詢），
@@ -138,18 +148,29 @@ export function TeacherSidebar({
             <div key={group.title} className="space-y-1">
               <div className="px-3 text-[11px] font-medium text-zinc-400">{group.title}</div>
               {group.items.map(item => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => { setOpen(false); if (item.href !== pathname) setPendingHref(item.href) }}
-                  className={cn(
-                    'sidebar-link',
-                    pathname === item.href && 'active',
-                    pendingHref === item.href && 'animate-pulse bg-zinc-100'
-                  )}
-                >
-                  {item.label}
-                </Link>
+                item.external ? (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className="sidebar-link"
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => { setOpen(false); if (item.href !== pathname) setPendingHref(item.href) }}
+                    className={cn(
+                      'sidebar-link',
+                      pathname === item.href && 'active',
+                      pendingHref === item.href && 'animate-pulse bg-zinc-100'
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                )
               ))}
             </div>
           ))}
